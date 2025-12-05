@@ -1,0 +1,125 @@
+plugins {
+   id 'java'
+   id 'application'
+    id 'jacoco'
+   id "com.github.spotbugs" version "6.4.7"
+}
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(21)
+    targetCompatibility = JavaVersion.toVersion(21)
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url 'https://www.cs.odu.edu/~zeil/mavenrepo'
+    }
+
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.0'
+    testImplementation 'org.hamcrest:hamcrest-library:2.2'
+    testImplementation 'org.junit.platform:junit-platform-launcher:1.13.0-M3'
+    implementation('nz.ac.waikato.cms.weka:weka-stable:3.8.6') {
+        exclude group: 'com.github.fommil.netlib', module: 'all'
+    }
+    implementation 'org.apache.pdfbox:pdfbox:3.0.5'
+    implementation 'edu.odu.cs.cs350.categorization.trainingData:trainingData:1.0'
+    implementation 'edu.odu.cs.cs350.categorization.trainingData:validationData:1.0'
+    implementation 'com.github.fommil.netlib:all:1.1.2'
+
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    implementation "ch.qos.logback:logback-classic:1.5.6"
+}
+
+// System test source set and configurations
+sourceSets {
+    systest {
+        java {
+            srcDir 'src/systest/java'
+        }
+        resources {
+            srcDir 'src/systest/data'
+        }
+    }
+}
+
+configurations {
+    systestImplementation.extendsFrom testImplementation
+    systestImplementation.extendsFrom implementation
+    systestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+jacocoTestReport {
+    reports {
+        xml.required = true // Enable XML report
+        html.outputLocation = layout.buildDirectory.dir('jacoco/report') // Custom HTML report location
+    }
+}
+
+task train(type: JavaExec, dependsOn: 'compileJava') {
+    group = 'application'
+    description = 'Run the ACM Trainer'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = "edu.odu.cs.cs350.ACMTrainingSetBuilder"
+    args = [] // TODO: add trainer arguments here
+}
+
+spotbugs {
+    excludeFilter.set(file("${rootDir}/spotbugs-exclude.xml"))
+}
+
+tasks.spotbugsMain {
+    ignoreFailures = true
+    reports.create("html") {
+        required = true
+        outputLocation = file("$buildDir/spotbugs/spotbugs.html")
+        setStylesheet("fancy-hist.xsl")
+    }
+}
+
+dependencies {
+    systestImplementation 'org.junit.jupiter:junit-jupiter:5.13.0'
+    systestImplementation project(':common')
+    systestImplementation('nz.ac.waikato.cms.weka:weka-stable:3.8.6') {
+        exclude group: 'com.github.fommil.netlib', module: 'all'
+    }
+    systestImplementation 'com.github.fommil.netlib:all:1.1.2'
+
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    implementation "ch.qos.logback:logback-classic:1.5.6"
+}
+
+tasks.withType(Test) {
+    useJUnitPlatform()
+    ignoreFailures = true
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
+}
+
+// TODO: Edit this with name of trainer main class
+application { 
+    mainClass = 'edu.odu.cs.cs350.ACMTrainer'
+}
+
+// System test task for training
+task systest(type: Test) {
+    description = "Run training system tests"
+    group = "verification"
+    testClassesDirs = sourceSets.systest.output.classesDirs
+    classpath = sourceSets.systest.runtimeClasspath + sourceSets.main.output
+    useJUnitPlatform()
+    ignoreFailures = true
+
+    reports {
+        junitXml.outputLocation.set(layout.buildDirectory.dir('test-results/systest'))
+        html.outputLocation.set(layout.buildDirectory.dir('reports/tests/systest'))
+    }
+
+    // Ensure the project jar is built so jar fallback can run
+    dependsOn 'jar'
+    shouldRunAfter tasks.test
+}

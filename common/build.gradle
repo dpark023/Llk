@@ -1,0 +1,67 @@
+plugins {
+   id 'java'
+   id 'java-library'
+   id 'jacoco'
+   id "com.github.spotbugs" version "6.4.7"
+}
+// TODO: plugins still need to be added
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(21)
+    targetCompatibility = JavaVersion.toVersion(21)
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url 'https://www.cs.odu.edu/~zeil/mavenrepo'
+    }
+
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.0'
+    testImplementation 'org.hamcrest:hamcrest-library:2.2'
+    testImplementation 'org.junit.platform:junit-platform-launcher:1.13.0-M3'
+    implementation 'org.apache.pdfbox:pdfbox:3.0.5'
+}
+
+tasks.withType(Test) {
+    useJUnitPlatform()
+    ignoreFailures = true
+    testLogging {
+        events "passed", "skipped", "failed"
+        }
+}
+
+jacocoTestReport {
+    reports {
+        xml.required = true // Enable XML report
+        html.outputLocation = layout.buildDirectory.dir('jacoco/report') // Custom HTML report location
+    }
+}
+
+jar {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    archiveBaseName.set('common')
+    archiveVersion.set('')
+    from {
+        configurations.runtimeClasspath.findAll {
+             it.name.endsWith('jar') }
+             .collect { zipTree(it) }
+    }
+}
+spotbugs {
+    excludeFilter.set(file("${rootDir}/spotbugs-exclude.xml"))
+}
+
+tasks.spotbugsMain {
+    ignoreFailures = true
+    reports.create("html") {
+        required = true
+        outputLocation = file("$buildDir/spotbugs/spotbugs.html")
+        setStylesheet("fancy-hist.xsl")
+    }
+}
+
+// TODO: add other tasks here as needed

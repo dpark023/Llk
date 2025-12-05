@@ -1,0 +1,13 @@
+<configuration>
+    <appender name="PDFBOX_FILE" class="ch.qos.logback.core.FileAppender">
+        <file>pdfbox_warnings.log</file>
+        <append>true</append>
+        <encoder>
+            <pattern>%d [%thread] %-5level %logger - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="org.apache.pdfbox" level="WARN" additivity="false">
+        <appender-ref ref="PDFBOX_FILE"/>
+    </logger>
+</configuration>

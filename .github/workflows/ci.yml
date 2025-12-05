@@ -1,0 +1,29 @@
+    name: CI - build and test
+
+    on:                                
+      push:
+        branches: [ main ]
+
+    jobs:
+      build-deploy:                           
+
+        runs-on: ubuntu-latest         
+
+        steps:    
+        - uses: actions/checkout@v4
+        - name: Set up JDK 21
+          uses: actions/setup-java@v2        
+          with:
+            java-version: '21'
+            distribution: 'adopt'
+        - name: Grant execute permission for gradlew
+          run: chmod +x gradlew              
+        - name: Build, test, and check
+          run: ./gradlew build test check
+        - name: Publish test reports, docs, code coverage report, and static analysis report
+          run: |
+            eval "$(ssh-agent -s -t 600)"
+            ssh-add <(echo "${{ secrets.REPORTS_KEY }}")
+            git config --global user.name "Project Actions"
+            git config --global user.email "smyer011@odu.edu"
+            ./gradlew deployReports

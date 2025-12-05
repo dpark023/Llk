@@ -1,0 +1,8 @@
+2025-12-05 10:54:01,883 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for lessmuch (3) in font IAFNPM+MTSY
+2025-12-05 10:54:01,960 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for similarequal (6) in font IAFNPM+MTSY
+2025-12-05 10:54:01,963 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for lessmuch (3) in font IAFNPM+MTSY
+2025-12-05 10:54:01,963 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for greatermuch (9) in font IAFNPM+MTSY
+2025-12-05 10:54:02,015 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for negationslash (13) in font IAFNPM+MTSY
+2025-12-05 10:54:02,040 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for ceilingleft (15) in font IAFNPM+MTSY
+2025-12-05 10:54:02,043 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for ceilingright (16) in font IAFNPM+MTSY
+2025-12-05 10:54:02,192 [main] WARN  org.apache.pdfbox.pdmodel.font.PDSimpleFont - No Unicode mapping for Omega1 (3) in font IAFOBA+RMTMI

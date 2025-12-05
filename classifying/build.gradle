@@ -1,0 +1,147 @@
+plugins {
+   id 'java'
+   id 'application'
+   id 'jacoco'
+   id "com.github.spotbugs" version "6.4.7"
+}
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(21)
+    targetCompatibility = JavaVersion.toVersion(21)
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url 'https://www.cs.odu.edu/~zeil/mavenrepo'
+    }
+
+}
+
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.0'
+    testImplementation 'org.hamcrest:hamcrest-library:2.2'
+    testImplementation 'org.junit.platform:junit-platform-launcher:1.13.0-M3'
+    implementation project(':common')
+    // Weka is required to deserialize the trained classifier models
+    implementation('nz.ac.waikato.cms.weka:weka-stable:3.8.6') {
+        exclude group: 'com.github.fommil.netlib', module: 'all'
+    }
+    implementation 'com.github.fommil.netlib:all:1.1.2'
+
+    implementation "org.slf4j:slf4j-api:2.0.13"
+    implementation "ch.qos.logback:logback-classic:1.5.6"
+}
+
+// System test source set and config
+sourceSets {
+    systest {
+        java {
+            srcDir 'src/systest/java'
+        }
+        resources {
+            srcDir 'src/systest/data'
+        }
+    }
+}
+
+configurations {
+    systestImplementation.extendsFrom testImplementation
+    systestImplementation.extendsFrom implementation
+    systestRuntimeOnly.extendsFrom runtimeOnly
+}
+
+dependencies {
+    systestImplementation 'org.junit.jupiter:junit-jupiter:5.13.0'
+    systestImplementation project(':common')
+    systestImplementation('nz.ac.waikato.cms.weka:weka-stable:3.8.6') {
+        exclude group: 'com.github.fommil.netlib', module: 'all'
+    }
+    systestImplementation 'com.github.fommil.netlib:all:1.1.2'
+}
+
+tasks.withType(Test) {
+    useJUnitPlatform()
+    ignoreFailures = true
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
+}
+
+jacocoTestReport {
+    reports {
+        xml.required = true
+        html.outputLocation = layout.buildDirectory.dir('jacoco/report')
+    }
+}
+
+// TODO: edit with name of main classifier class
+application { 
+    mainClass = 'edu.odu.cs.cs350.DocumentClassifier'
+}
+
+jar {
+    dependsOn ':common:jar'
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+    archiveBaseName.set('classify')
+    archiveVersion.set('')
+    manifest {
+        attributes 'Implementation-Title': 'classify',
+           'Implementation-Version': '1.0',
+            'Main-Class': 'edu.odu.cs.cs350.DocumentClassifier'
+    }
+    from {
+        configurations.runtimeClasspath.findAll {
+             it.name.endsWith('jar') }
+             .collect { zipTree(it) }
+    }
+    // training project stores model files at its project root (e.g. acm_filtered.model)
+    // Copy those specific model files into the jar under the `models/` directory.
+    from(project(':training').files('acm_filtered.model', 'acm_raw_header.model', 'acm_training.arff')) {
+        into 'models'
+    }
+}
+
+// demo task for local pdfs in resource folder
+task demo(type: JavaExec, dependsOn: ['jar', ':common:jar']) {
+    classpath = files('build/libs/classify.jar')
+    mainClass = 'edu.odu.cs.cs350.DocumentClassifier'
+
+    def testFile1 = file('build/resources/main/a11-voronenko.pdf')
+    def testFile2 = file('build/resources/main/p123-dehon.pdf')
+
+    args testFile1.absolutePath, testFile2.absolutePath
+
+}
+
+spotbugs {
+    excludeFilter.set(file("${rootDir}/spotbugs-exclude.xml"))
+}
+
+tasks.spotbugsMain {
+    ignoreFailures = true
+    reports.create("html") {
+        required = true
+        outputLocation = file("$buildDir/spotbugs/spotbugs.html")
+        setStylesheet("fancy-hist.xsl")
+    }
+}
+
+// System test task
+task systest(type: Test) {
+    description = "Run system tests (separate from unit tests)"
+    group = "verification"
+    testClassesDirs = sourceSets.systest.output.classesDirs
+    classpath = sourceSets.systest.runtimeClasspath + sourceSets.main.output
+    useJUnitPlatform()
+    ignoreFailures = true
+
+    reports {
+        junitXml.outputLocation.set(layout.buildDirectory.dir('test-results/systest'))
+        html.outputLocation.set(layout.buildDirectory.dir('reports/tests/systest'))
+    }
+
+    // Ensure the project jar is built so jar fallback can run
+    dependsOn 'jar'
+    shouldRunAfter tasks.test
+}

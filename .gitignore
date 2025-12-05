@@ -1,0 +1,13 @@
+**/*~
+**/*.class
+**/.project
+**/.classpath
+**/*.jar
+**/.gradle
+**/.settings
+**/.vscode
+**/build
+**/lib
+**/bin
+**/error_log*
+**/*.log
